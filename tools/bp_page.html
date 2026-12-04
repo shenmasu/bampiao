@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>半瓢画室</title>
+<link rel="icon" type="image/png" href="__LOGO__">
+<meta name="page-version" content="__PAGE_VERSION__">
+<meta name="phone-login-enabled" content="__PHONE_LOGIN_ENABLED__">
+<meta name="selfhost-mode" content="__SELFHOST_MODE__">
+<link rel="stylesheet" href="/bp/assets/app.css">
+</head>
+<body class="is-booting">
+<div id="app">
+<div class="ambient-bg" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="#top" id="brand-home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="brand-svg" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <clipPath id="bp-brand-bowl"><path d="M10 31 A22 22 0 0 0 54 31 Z"/></clipPath>
+              <linearGradient id="bp-brand-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+              <linearGradient id="bp-brand-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#10b981"/></linearGradient>
+            </defs>
+            <path d="M10 31 A22 22 0 0 0 54 31 Z" fill="var(--logo-bowl-base)"/>
+            <g clip-path="url(#bp-brand-bowl)">
+              <g class="brand-wave-level">
+                <g class="brand-wave-back" opacity="0.52"><path d="M-4 36 Q3 31 10 36 T24 36 T38 36 T52 36 T66 36 T80 36 L80 58 L-4 58 Z" fill="url(#bp-brand-g2)"/></g>
+                <g class="brand-wave-front">
+                  <path d="M-4 38.5 Q3 33.5 10 38.5 T24 38.5 T38 38.5 T52 38.5 T66 38.5 T80 38.5 L80 58 L-4 58 Z" fill="url(#bp-brand-g1)"/>
+                  <path d="M-4 38.5 Q3 33.5 10 38.5 T24 38.5 T38 38.5 T52 38.5 T66 38.5 T80 38.5" stroke="var(--logo-wave-crest)" stroke-width="1.6" fill="none"/>
+                </g>
+              </g>
+            </g>
+            <path d="M10 31 A22 22 0 0 0 54 31" stroke="var(--logo-bowl-rim)" stroke-width="1.4" fill="none"/>
+            <path class="brand-leaf" d="M35 26 C36.5 14 45.5 9.5 54.5 11 C52 20.5 45.5 26 35 26 Z" fill="var(--logo-leaf)"/>
+            <circle class="brand-dew" cx="20.5" cy="21" r="3.4" fill="var(--logo-dew)"/>
+          </svg>
+        </span>
+        <span>半瓢画室</span>
+      </a>
+    </div>
+
+    <div class="topbar-right">
+      <button class="wx-login-btn auth-guest" id="wx-login-btn" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5C4.9 5 2 7.4 2 10.4c0 1.7.9 3.2 2.4 4.2l-.6 2.2 2.6-1.3c.7.2 1.4.3 2.1.3 3.6 0 6.5-2.4 6.5-5.4S12.1 5 8.5 5Z"/><path d="M15.5 9C19.1 9 22 11.4 22 14.4c0 1.7-.9 3.2-2.4 4.2l.6 2.2-2.6-1.3c-.7.2-1.4.3-2.1.3-3.6 0-6.5-2.4-6.5-5.4S11.9 9 15.5 9Z"/></svg><span>微信扫码登录</span></button>
+      <button class="user-chip auth-user" id="user-chip" type="button" hidden><span class="user-avatar" id="user-avatar">竹</span><span id="user-nickname">竹林用户</span><span class="group-badge" id="user-group-badge">免费</span></button>
+      <div class="stat-pill quota-pill auth-user" title="今日额度">
+        <span class="stat-label-mobile-hide">额度</span>
+        <strong id="quota-text">— / —</strong>
+        <span class="quota-bar" aria-hidden="true"><span class="quota-fill" id="quota-fill"></span></span>
+      </div>
+      <div class="conc-shell auth-user">
+        <button class="stat-pill is-clickable" id="conc-pill" type="button" title="查看云端并发状态" aria-expanded="false">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="stat-label-mobile-hide">并发</span>
+          <strong id="conc-label">0 / 0</strong>
+          <span class="conc-queued-tag" id="conc-q-tag" hidden>排队 0</span>
+        </button>
+        <div class="pool-popover" id="conc-popover">
+          <div class="pool-head"><strong>并发调度</strong><span id="pool-cap-text">上限 0</span></div>
+          <div class="pool-stats">
+            <div class="pool-stat"><span>运行中</span><b id="ps-run">0</b></div>
+            <div class="pool-stat"><span>排队中</span><b id="ps-queue">0</b></div>
+            <div class="pool-stat"><span>可用槽</span><b id="ps-free">0</b></div>
+          </div>
+          <div id="pool-visual"></div>
+        </div>
+      </div>
+      <button class="icon-btn" id="settings-button" type="button" title="设置" aria-label="打开设置" aria-haspopup="menu" aria-controls="settings-menu" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+      <div class="settings-menu" id="settings-menu" role="menu" hidden>
+        <button type="button" role="menuitem" id="theme-toggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span id="theme-menu-label">切换浅色外观</span></button>
+        <button type="button" role="menuitem" id="guide-button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>接入 AI</span></button>
+        <button type="button" role="menuitem" id="feedback-button" class="auth-user"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>问题反馈</span></button>
+        <div class="menu-divider"></div>
+        <button type="button" role="menuitem" id="logout-button" class="settings-danger auth-user"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>退出登录</span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="main" id="top">
+  <section id="tab-studio">
+    <div class="composer-wrap" id="composer-wrap">
+      <div class="composer-card" id="composer-card">
+        <div class="composer-split">
+          <div class="prompt-pane">
+            <div class="prompt-top">
+              <div class="prompt-tool-group">
+                <button class="ghost-btn is-primary" id="prompt-library-btn" type="button">✦ 提示词库</button>
+                <button class="ghost-btn" id="random-insp-btn" type="button">随机灵感</button>
+              </div>
+              <div class="prompt-tool-group">
+                <span class="char-count" id="char-count">0</span>
+                <button class="ghost-btn" id="save-fav-btn" type="button">☆ 存为常用</button>
+                <button class="ghost-btn" id="clear-prompt-btn" type="button" hidden>全部清空</button>
+              </div>
+            </div>
+            <textarea class="prompt-input" id="prompt-input" aria-label="提示词" placeholder="描述你想生成的画面，如主体、材质、构图与光线……"></textarea>
+          </div>
+
+          <div class="ref-pane" id="ref-dock" aria-label="参考图">
+            <div class="ref-pane-head">
+              <span>参考图</span>
+              <div class="ref-pane-head-actions">
+                <button class="ref-mini-link" id="ref-clear" type="button" hidden>清空</button>
+                <span class="ref-count-badge" id="ref-count">0 / 6</span>
+              </div>
+            </div>
+            <input type="file" id="ref-file" accept="image/*" multiple hidden>
+            <button class="ref-empty-zone" id="ref-pick" type="button">
+              <span class="ref-empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
+              <span class="ref-empty-title">添加参考图</span>
+              <span class="ref-empty-sub">拖入、粘贴或选择</span>
+            </button>
+            <div class="ref-grid" id="ref-grid" hidden></div>
+          </div>
+
+          <div class="control-bar">
+            <div class="pill-group">
+              <button class="ctrl-pill" id="style-pill" type="button" aria-expanded="false">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg>
+                <span id="style-pill-text">画风</span><span class="pill-clear" id="style-pill-clear" hidden>×</span><span class="pill-caret">▾</span>
+              </button>
+              <button class="ctrl-pill" id="light-pill" type="button" aria-expanded="false">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+                <span id="light-pill-text">光影镜头</span><span class="pill-clear" id="light-pill-clear" hidden>×</span><span class="pill-caret">▾</span>
+              </button>
+              <button class="ctrl-pill" id="ratio-pill" type="button" aria-expanded="false">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+                <span id="ratio-pill-text">1:1</span><span class="pill-caret">▾</span>
+              </button>
+              <button class="ctrl-pill" id="count-pill" type="button" aria-expanded="false">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                <span id="count-pill-text">1 张</span><span class="pill-caret">▾</span>
+              </button>
+              <button class="ctrl-pill" id="gif-btn" type="button" aria-pressed="false"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>GIF 动图</span></button>
+            </div>
+            <span class="gif-ratio-badge" id="gif-ratio-badge" hidden>GIF 方图 · 1 张</span>
+            <button class="submit-btn" type="button" id="submit-btn"><span>✦</span><span>开始生成</span><span class="kbd">Ctrl ↵</span></button>
+          </div>
+        </div>
+
+        <section class="drawer-panel" id="style-drawer" aria-hidden="true" inert><div class="drawer-inner">
+          <div class="drawer-head"><div class="drawer-title"><span>画风预设</span><span class="drawer-tag">单选</span></div><div class="drawer-actions"><button class="ghost-btn" id="clear-style-btn" type="button">不限画风</button><button class="ghost-btn" type="button" data-close-drawer>收起</button></div></div>
+          <div class="style-picker-bar">
+            <div class="style-family-tabs" id="style-family-tabs" role="tablist" aria-label="画风分类">
+              <button class="style-family-tab is-selected" type="button" data-style-family="base" role="tab" aria-selected="true">经典</button>
+              <button class="style-family-tab" type="button" data-style-family="cover" role="tab" aria-selected="false">封面 99</button>
+              <button class="style-family-tab" type="button" data-style-family="poster" role="tab" aria-selected="false">海报 36</button>
+              <button class="style-family-tab" type="button" data-style-family="redpacket" role="tab" aria-selected="false">红包 36</button>
+              <button class="style-family-tab" type="button" data-style-family="pet" role="tab" aria-selected="false">宠物 4</button>
+              <button class="style-family-tab" type="button" data-style-family="xhs" role="tab" aria-selected="false">小红书 3</button>
+              <button class="style-family-tab" type="button" data-style-family="book" role="tab" aria-selected="false">书影</button>
+              <button class="style-family-tab" type="button" data-style-family="gif" role="tab" aria-selected="false">GIF 12</button>
+            </div>
+            <input class="style-search" id="style-search" type="search" placeholder="搜索风格" aria-label="搜索风格" hidden>
+          </div>
+          <div class="style-category-strip" id="style-category-strip" hidden></div>
+          <div class="preset-grid" id="style-strip"></div>
+        </div></section>
+        <section class="drawer-panel" id="light-drawer" aria-hidden="true" inert><div class="drawer-inner">
+          <div class="drawer-head"><div class="drawer-title"><span>光影镜头</span><span class="drawer-tag">单选</span></div><div class="drawer-actions"><button class="ghost-btn" id="clear-light-btn" type="button">不限光影</button><button class="ghost-btn" type="button" data-close-drawer>收起</button></div></div>
+          <div class="preset-grid is-8" id="light-strip"></div>
+        </div></section>
+        <section class="drawer-panel" id="ratio-drawer" aria-hidden="true" inert><div class="drawer-inner">
+          <div class="drawer-head"><div class="drawer-title"><span>画面比例</span><span class="drawer-tag" id="ratio-drawer-tag">单选</span></div><button class="ghost-btn" type="button" data-close-drawer>收起</button></div>
+          <div class="ratio-grid" id="ratio-grid"></div>
+          <div class="custom-size-row" id="custom-ratio-bar" hidden><div class="custom-size-inputs"><span class="drawer-tag">自定义尺寸</span><input class="size-input" id="custom-w" type="number" min="256" max="2048" value="1024" aria-label="宽度"><span>×</span><input class="size-input" id="custom-h" type="number" min="256" max="2048" value="1024" aria-label="高度"><span class="size-snap-badge" id="snap-badge">匹配 1:1</span></div><span class="drawer-tag">1024 × 1024</span></div>
+        </div></section>
+        <section class="drawer-panel" id="count-drawer" aria-hidden="true" inert><div class="drawer-inner">
+          <div class="drawer-head"><div class="drawer-title"><span>出图张数</span><span class="drawer-tag" id="count-lock-badge">最多 4 路并行</span></div><button class="ghost-btn" type="button" data-close-drawer>收起</button></div>
+          <div class="count-grid" id="count-grid"></div>
+        </div></section>
+      </div>
+    </div>
+
+    <section class="guest-showcase" id="guest-showcase">
+      <div class="showcase-head"><h2 class="showcase-title">示例</h2></div>
+      <div class="demo-grid" id="guest-examples"></div>
+    </section>
+
+    <!-- 筛选栏（含动态状态计数） -->
+    <div class="toolbar">
+      <div class="filter-left">
+        <div class="filter-tabs" id="filter-tabs"></div>
+        <button class="gif-filter-check" id="gif-filter-btn" type="button" aria-pressed="false">✦ 仅看 GIF</button>
+      </div>
+      <div class="toolbar-right">
+        <div class="search-box">
+          <span style="color:var(--text-3)">⌕</span>
+          <input type="text" id="search-input" aria-label="搜索提示词" placeholder="搜索提示词…">
+        </div>
+        <div class="seg-group" id="view-group">
+          <button class="seg-btn active" type="button" data-view="masonry">画廊</button>
+          <button class="seg-btn" type="button" data-view="list">列表</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-grid view-masonry" id="task-grid"></div>
+    <button class="load-more" id="load-more" type="button" hidden>加载更早的画作</button>
+
+    <!-- 个人印记 Footer：鹤竹子 & 公众号 -->
+    <footer class="studio-footer">
+      <div class="author-badge">
+        <span class="author-ladle" aria-hidden="true">
+          <svg class="brand-svg" viewBox="0 0 64 64" fill="none">
+            <path d="M10 31 A22 22 0 0 0 54 31 Z" fill="var(--logo-bowl-base)"/>
+            <path d="M11 36.5 Q18 32 25 36.5 T39 36.5 T53 36.5 A22 22 0 0 1 11 36.5 Z" fill="#10b981"/>
+            <path d="M10 31 A22 22 0 0 0 54 31" stroke="var(--logo-bowl-rim)" stroke-width="1.4" fill="none"/>
+            <path d="M35 26 C36.5 14 45.5 9.5 54.5 11 C52 20.5 45.5 26 35 26 Z" fill="var(--logo-leaf)"/>
+            <circle cx="20.5" cy="21" r="3.4" fill="var(--logo-dew)"/>
+          </svg>
+        </span>
+        <div class="author-meta"><strong>半瓢画室 · 鹤竹子手作</strong></div>
+      </div>
+      <div class="footer-links">
+        <button class="footer-chip" id="gzh-open-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>
+          <span>鹤竹子公众号</span>
+        </button>
+        <a class="footer-chip" href="https://hezhuzi.com/bampiao/" target="_blank" rel="noopener">客户端下载归档</a>
+      </div>
+    </footer>
+  </section>
+    <section id="tab-guide" class="guide-wrap" hidden>
+      <div class="guide-titlebar"><button class="ghost-btn" id="guide-back-btn" type="button">← 返回画室</button><strong>接入 AI</strong><span aria-hidden="true"></span></div>
+      <div class="guide-steps" aria-label="接入步骤">
+        <div class="guide-step"><span class="step-num">1</span><span>复制密钥</span></div>
+        <div class="guide-step"><span class="step-num">2</span><span>发送指令</span></div>
+        <div class="guide-step"><span class="step-num">3</span><span>对话生图</span></div>
+      </div>
+      <article class="guide-card guide-key-card">
+        <div class="key-box"><div class="key-left"><span class="key-label">专属密钥</span><code class="key-value" id="guide-key-value">密钥加载中</code></div><div class="key-actions"><button class="ghost-btn" id="guide-key-toggle" type="button"><svg class="icon icon-sm" id="guide-key-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg><span id="guide-key-toggle-label">显示密钥</span></button><button class="ghost-btn is-primary" id="guide-copy-key" type="button">复制密钥</button></div></div>
+        <div class="guide-tabs" id="guide-tabs"><button class="filter-pill active" type="button" data-guide-tab="ai">一句话安装</button><button class="filter-pill" type="button" data-guide-tab="terminal">终端安装</button><button class="filter-pill" type="button" data-guide-tab="api">开发者 API</button></div>
+      </article>
+      <div class="guide-grid">
+        <article class="guide-card wide" data-guide-panel="ai">
+          <div class="guide-card-head"><h2>把这段话发给你的 AI</h2><a class="ghost-btn" href="/bp/skill/bampiao-skill.zip">下载 Skill 包</a></div>
+          <div class="guide-primary-action"><button class="primary-btn copy-code-btn guide-copy-primary" id="copy-ai-install" type="button">复制完整指令</button></div>
+          <div class="code-block"><pre id="guide-ai-command">请帮我永久安装「半瓢云端生图」技能。以后我只要说“用半瓢生图”，就直接调用半瓢异步出图。
+1. 下载 https://hezhuzi.com/bp/skill/bampiao-skill.zip。
+2. 运行 python install.py "__BAMPIAO_KEY__"；Windows 没有可用 Python 时运行 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 "__BAMPIAO_KEY__"。安装器会把密钥保存到用户目录的 .bampiao/key，禁止写进项目代码或 Git。
+3. 运行 scripts/bampiao_draw.py --check，或 node scripts/bampiao_draw.mjs --check。
+4. 安装器会同步 Codex、Antigravity、Claude、WorkBuddy 等现有宿主副本。当前 Agent 如果仍看不到技能，请让我执行 Restart agent session 或新开会话，不要重复安装。
+5. 验证成功后告诉我安装完成，并说明当前会话是否需要重启。</pre></div>
+        </article>
+        <article class="guide-card wide" data-guide-panel="terminal" hidden>
+          <div class="guide-card-head"><h2>Windows PowerShell</h2><a class="ghost-btn" href="/bp/skill/SKILL.md" target="_blank">查看 SKILL.md</a></div>
+          <div class="code-block"><button class="copy-code-btn" type="button">复制</button><pre>powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 "__BAMPIAO_KEY__"</pre></div>
+          <div class="code-block"><button class="copy-code-btn" type="button">复制</button><pre>python install.py "__BAMPIAO_KEY__"</pre></div>
+          <div class="code-block"><button class="copy-code-btn" type="button">复制</button><pre>curl -fsSL https://hezhuzi.com/bp/skill/install.sh | sh -s -- "__BAMPIAO_KEY__"</pre></div>
+        </article>
+        <article class="guide-card wide" data-guide-panel="api" hidden><h2>异步任务接口</h2><div class="code-block"><button class="copy-code-btn" type="button">复制</button><pre>curl https://hezhuzi.com/v1/tasks \
+  -H "Authorization: Bearer __BAMPIAO_KEY__" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"雨后竹林白狐，现代水墨留白","n":1,"size":"1024x1536"}'</pre></div></article>
+        <article class="guide-card wide" data-guide-panel="api" hidden><h2>同步兼容接口</h2><div class="code-block"><button class="copy-code-btn" type="button">复制</button><pre>curl https://hezhuzi.com/v1/images/generations \
+  -H "Authorization: Bearer __BAMPIAO_KEY__" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"bampiao/image","prompt":"极简建筑光影","n":1}'</pre></div></article>
+      </div>
+    </section>
+
+</main>
+
+<!-- 定制「半瓢水韵进度环 · 回顶部」按钮 -->
+<button class="back-top-btn" id="back-top-btn" type="button" title="回到顶部" aria-label="回到顶部">
+  <svg viewBox="0 0 46 46" fill="none">
+    <circle cx="23" cy="23" r="20.5" stroke="var(--border-strong)" stroke-width="2"/>
+    <circle id="scroll-ring" cx="23" cy="23" r="20.5" stroke="var(--accent-bright)" stroke-width="2.2"
+      stroke-linecap="round" stroke-dasharray="128.8" stroke-dashoffset="128.8" transform="rotate(-90 23 23)"/>
+    <path d="M16.5 23.5L23 17l6.5 6.5" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 17.5V29.5" stroke="var(--accent-bright)" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>
+</button>
+
+<!-- 分栏灯箱 -->
+<div class="lightbox" id="lightbox">
+  <section class="lb-modal" role="dialog" aria-modal="true" aria-label="作品预览">
+    <div class="lb-stage" id="lb-stage">
+      <button class="lb-nav lb-prev" id="lb-prev" aria-label="上一张">‹</button>
+      <div class="lb-viewport" id="lb-viewport"><img id="lb-img" src="" alt="大图预览"></div>
+      <div class="inpaint-stage" id="inpaint-stage" hidden>
+        <div class="inpaint-transform" id="inpaint-transform">
+          <img id="inpaint-image" alt="局部重绘底图">
+          <canvas id="inpaint-mask-canvas" aria-label="局部重绘涂抹层"></canvas>
+        </div>
+        <div class="inpaint-cursor" id="inpaint-cursor" aria-hidden="true"></div>
+      </div>
+      <div class="inpaint-tools" id="inpaint-tools" hidden aria-label="局部重绘工具">
+        <button type="button" class="active" data-inpaint-tool="brush" title="画笔" aria-label="画笔"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg></button>
+        <button type="button" data-inpaint-tool="eraser" title="橡皮" aria-label="橡皮"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+        <button type="button" data-inpaint-tool="hand" title="抓手：拖动画布" aria-label="抓手"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></button>
+        <span class="inpaint-sep"></span>
+        <label class="inpaint-brush" title="笔刷粗细"><span class="inpaint-brush-dot" id="inpaint-brush-dot"></span><input type="range" id="inpaint-brush-size" min="6" max="120" value="28" aria-label="笔刷粗细"><span id="inpaint-brush-num">28</span></label>
+        <span class="inpaint-sep"></span>
+        <button type="button" id="inpaint-undo" title="撤销" aria-label="撤销" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+        <button type="button" id="inpaint-redo" title="重做" aria-label="重做" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
+        <button type="button" id="inpaint-clear" title="清除" aria-label="清除"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+        <span class="inpaint-sep"></span>
+        <button type="button" id="inpaint-compare" title="按住对比" aria-label="对比"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button type="button" id="inpaint-zoom-out" title="缩小" aria-label="缩小">−</button><span class="inpaint-zoom-label" id="inpaint-zoom-label">100%</span><button type="button" id="inpaint-zoom-in" title="放大" aria-label="放大">＋</button>
+        <button type="button" id="inpaint-reset-view" title="复位" aria-label="复位"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      </div>
+      <div class="lb-loading" id="lb-loading" role="status"><span class="lb-loading-ring"></span><strong>正在载入</strong></div>
+      <button class="lb-nav lb-next" id="lb-next" aria-label="下一张">›</button>
+      <span class="lb-counter" id="lb-counter" hidden></span>
+      <div class="lb-tools" id="lb-tools" aria-label="图片查看工具">
+        <button type="button" id="lb-zoom-out" aria-label="缩小" title="缩小">−</button><span id="lb-zoom-label">100%</span><button type="button" id="lb-zoom-in" aria-label="放大" title="放大">＋</button><button type="button" id="lb-reset-view" aria-label="复位图片" title="复位">复位</button><button type="button" id="lb-rotate" aria-label="旋转 90 度" title="旋转 90 度">↻</button><button type="button" id="lb-flip" aria-label="水平镜像" title="水平镜像">↔</button>
+      </div>
+    </div>
+    <aside class="lb-inspector">
+      <header class="lb-head">
+        <h2 id="lb-title">作品详情</h2>
+        <div class="lb-head-actions"><button class="lb-icon-btn" id="lb-more-btn" type="button" aria-label="更多操作" aria-expanded="false">···</button><button class="lb-icon-btn" id="lb-close" type="button" aria-label="关闭">×</button></div>
+        <div class="lb-more-menu" id="lb-more-menu" hidden><button class="menu-item" id="lb-feedback" type="button">反馈</button></div>
+      </header>
+      <section class="lb-media-section" id="lb-media-section">
+        <div class="lb-media-head"><span class="lb-media-label" id="lb-media-label">单图成品</span><div class="lb-media-dl-group"><button class="lb-dl-pill" id="lb-download" type="button"><span id="lb-download-label">下载当前</span></button><button class="lb-dl-pill is-primary" id="lb-download-all" type="button"><span id="lb-download-all-label">全部 1 张</span></button></div></div>
+        <div class="lb-thumbs" id="lb-thumbs"></div>
+      </section>
+      <div class="lb-prompt-box"><div class="lb-prompt-head"><span>提示词</span><button class="lb-copy-inline" id="lb-copy-inline" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制</button></div><p class="lb-prompt-text" id="lb-prompt"></p></div>
+      <div class="lb-specs"><span class="lb-spec" id="lb-ratio"></span><span class="lb-spec" id="lb-px"></span><span class="lb-spec" id="lb-time"></span><span class="lb-spec" id="lb-fmt"></span><span class="lb-spec" id="lb-expire">剩余 7 天</span></div>
+      <div class="lb-actions" id="lb-actions">
+        <div class="lb-actions-row2" id="lb-actions-row2"><button class="lb-btn primary" id="lb-inpaint" type="button">局部重绘</button><button class="lb-btn" id="lb-smart-edit" type="button">智能改图</button></div>
+        <div class="lb-actions-row3" id="lb-actions-row3"><button class="lb-btn sm" id="lb-use-ref" type="button">设为参考图</button><button class="lb-btn sm" id="lb-remix" type="button">同款重画</button></div>
+      </div>
+      <section class="lb-inpaint-panel" id="lb-inpaint-panel" hidden>
+        <div class="lb-inpaint-head"><button class="lb-back-btn" id="lb-inpaint-back" type="button">← 返回</button><h2 id="lb-inpaint-title">局部重绘</h2><button class="lb-icon-btn" id="lb-inpaint-close" type="button" aria-label="关闭">×</button></div>
+        <div class="mode-seg" id="inpaint-mode-seg"><button type="button" class="active" data-inpaint-mode="inpaint">重绘</button><button type="button" data-inpaint-mode="erase">消除笔</button><button type="button" data-inpaint-mode="repair">细节修复</button></div>
+        <div class="mask-status"><span class="status-dot" id="inpaint-mask-dot"></span><strong id="inpaint-mask-status">请涂抹要修改的区域</strong></div>
+        <div class="edit-field"><div class="edit-field-head"><span>修改说明</span><span id="inpaint-count">0 字</span></div><textarea id="inpaint-prompt" placeholder="描述要修改的内容"></textarea></div>
+        <div class="lb-actions"><button class="lb-btn primary" id="inpaint-submit" type="button">开始重绘</button></div>
+      </section>
+    </aside>
+  </section>
+</div>
+
+<!-- 微信扫码登录 -->
+<div class="modal-wrap" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title" hidden>
+  <div class="modal-backdrop" data-qr-close></div>
+  <section class="modal-dialog sm auth-modal">
+    <header class="modal-head"><h2 id="qr-title">微信扫码登录</h2><button class="modal-close" type="button" data-qr-close aria-label="关闭">×</button></header>
+    <div class="modal-body qr-login-body">
+      <div class="wechat-login-panel" id="wechat-login-panel">
+        <div class="qr-frame-wrap"><iframe id="wx-qr-frame" title="微信扫码登录"></iframe></div>
+        <strong id="qr-status">等待扫码</strong>
+      </div>
+      <form class="phone-login-panel" id="phone-login-panel" hidden>
+        <label class="phone-field"><span>手机号</span><input id="phone-input" type="tel" inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="请输入手机号"></label>
+        <label class="phone-field"><span>验证码</span><div class="phone-code-row"><input id="phone-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码"><button class="ghost-btn" id="phone-code-send" type="button">获取验证码</button></div></label>
+        <button class="phone-login-submit" id="phone-login-submit" type="submit">登录</button>
+        <p class="phone-login-status" id="phone-login-status" aria-live="polite"></p>
+      </form>
+      <form class="phone-login-panel" id="local-login-panel" hidden>
+        <label class="phone-field"><span>实例密钥</span><input id="local-login-key" type="password" autocomplete="current-password" placeholder="输入管理员提供的密钥"></label>
+        <button class="phone-login-submit" id="local-login-submit" type="submit">进入画室</button>
+        <p class="phone-login-status" id="local-login-status" aria-live="polite"></p>
+      </form>
+      <button class="login-method-toggle" id="login-method-toggle" type="button" hidden>扫码登录</button>
+    </div>
+  </section>
+</div>
+
+<!-- 首次登录欢迎卡 -->
+<div class="modal-wrap" id="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+  <div class="modal-backdrop" data-welcome-close></div>
+  <section class="modal-dialog sm welcome-modal-card">
+    <header class="modal-head"><h2 id="welcome-title">欢迎来到半瓢画室</h2><button class="modal-close" type="button" data-welcome-close aria-label="关闭">×</button></header>
+    <div class="modal-body">
+      <div class="welcome-user"><span class="welcome-avatar" id="welcome-avatar">竹</span><div><strong id="welcome-name">竹林用户</strong><span class="group-badge" id="welcome-group">免费</span></div></div>
+      <div class="welcome-stats"><span>每日 <b id="welcome-daily">100</b></span><span>并发 <b id="welcome-concurrency">3</b></span></div>
+      <p class="welcome-copy">可以直接在网页生图，也可以接入你的 Agent 工作流</p>
+      <div class="welcome-actions"><button class="primary-btn" id="welcome-guide-btn" type="button">接入 AI</button><button class="ghost-btn" id="welcome-start-btn" type="button">开始生图</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- 灵感库弹窗（24 条分类场景） -->
+<div class="modal-wrap" id="insp-modal" role="dialog" aria-modal="true" aria-label="精选灵感库" hidden>
+  <div class="modal-backdrop" onclick="closeInspirationModal()"></div>
+  <section class="modal-dialog">
+    <header class="modal-head">
+      <div class="prompt-library-tabs"><button class="filter-pill active" type="button" data-library-tab="insp">✦ 精选灵感 <span class="filter-count">24</span></button><button class="filter-pill" type="button" data-library-tab="fav">★ 我的常用 <span class="filter-count" id="fav-tab-count">0</span></button></div>
+      <button class="modal-close" type="button" aria-label="关闭灵感库" onclick="closeInspirationModal()">×</button>
+    </header>
+    <div class="modal-body">
+      <div id="lib-pane-insp"><div class="insp-cats" id="insp-cats"></div><div class="insp-grid" id="insp-grid"></div></div>
+      <div id="lib-pane-fav" hidden><div class="fav-list" id="fav-list"></div></div>
+    </div>
+  </section>
+</div>
+
+<!-- 鹤竹子公众号二维码名片弹窗 -->
+<div class="modal-wrap" id="gzh-modal" role="dialog" aria-modal="true" aria-label="鹤竹子公众号" hidden>
+  <div class="modal-backdrop" data-gzh-close></div>
+  <section class="modal-dialog sm">
+    <header class="modal-head">
+      <h2>鹤竹子</h2>
+      <button class="modal-close" type="button" aria-label="关闭公众号名片" data-gzh-close>×</button>
+    </header>
+    <div class="modal-body gzh-card">
+      <img class="gzh-qr" src="/bp/assets/gzh.png" alt="鹤竹子公众号">
+      <strong>半瓢画室 · 鹤竹子</strong>
+    </div>
+  </section>
+</div>
+
+<!-- 反馈弹窗 -->
+<div class="modal-wrap" id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title" hidden>
+  <div class="modal-backdrop" data-feedback-close></div>
+  <section class="modal-dialog" id="feedback-dialog">
+    <header class="modal-head">
+      <h2 id="feedback-title">把问题留给我</h2>
+      <button class="modal-close" type="button" aria-label="关闭反馈窗" data-feedback-close>×</button>
+    </header>
+    <form class="modal-body feedback-body" id="feedback-form">
+      <div class="feedback-task-chip" id="feedback-task-chip" hidden></div>
+      <label class="feedback-label" for="feedback-message">留言 <span class="feedback-count" id="feedback-count">0 / 2000</span></label>
+      <textarea id="feedback-message" maxlength="2000" placeholder="哪里不对、想改成什么样…"></textarea>
+      <label class="feedback-label" for="feedback-contact">联系方式</label>
+      <input id="feedback-contact" type="text" maxlength="120" placeholder="微信或邮箱">
+      <div class="feedback-label"><span>附件</span><span class="feedback-count" id="feedback-total">0 / 9</span></div>
+      <div class="feedback-drop" id="feedback-drop">
+        <span>拖入、粘贴或选择附件</span>
+        <button class="text-btn" id="feedback-pick" type="button">添加附件</button>
+        <input id="feedback-files" type="file" accept="image/*,.pdf,.txt,.log,.md,.csv,.json,.yaml,.yml,.xml,.zip,.gz,.docx,.xlsx,.pptx" multiple hidden>
+      </div>
+      <div class="feedback-gallery" id="feedback-gallery"></div>
+      <div id="feedback-progress" hidden>
+        <div class="feedback-progress-track"><div class="feedback-progress-fill" id="feedback-progress-fill"></div></div>
+        <p class="feedback-progress-text" id="feedback-progress-text">准备中…</p>
+      </div>
+      <p class="feedback-error" id="feedback-error" role="alert"></p>
+      <div class="feedback-actions">
+        <button class="feedback-submit" id="feedback-submit" type="submit">发送反馈</button>
+      </div>
+    </form>
+  </section>
+</div>
+<div id="feedback-mount" data-feedback-mount hidden aria-hidden="true"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</div>
+<script src="/bp/assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+.git
+.pytest_cache
+.venv
+.pt
+.devdata
+.env
+deploy/selfhost/.env
+__pycache__
+*.pyc
+*.log
+data
+dist-installer
+release
+experiments

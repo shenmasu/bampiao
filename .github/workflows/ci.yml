@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r deploy/selfhost/requirements.txt pytest
+      - name: Python tests
+        env:
+          PYTHONUTF8: "1"
+        run: python -m pytest -q tests/test_selfhost.py tests/test_web_serve.py tests/test_cloud08_feedback.py tests/test_cloud10b_admin.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: JavaScript syntax
+        run: node --check tools/bp_assets/app.js
+      - name: Docker build
+        run: docker build -f deploy/selfhost/Dockerfile -t bampiao-ci .
