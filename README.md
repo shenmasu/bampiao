@@ -6,7 +6,7 @@
 
 ![CI](https://github.com/shenmasu/bampiao/actions/workflows/ci.yml/badge.svg)
 
-[在线体验](https://hezhuzi.com/bp/) · [自托管](#五分钟启动) · [API](#api) · [Agent Skill](skills/cloud-bampiao/SKILL.md) · [官网](https://hezhuzi.com/lab/bampiao/)
+[在线体验](https://hezhuzi.com/bp/) · [自托管](#五分钟启动) · [API](#api) · [Agent Skill](skills/cloud-bampiao/SKILL.md) · [Releases](https://github.com/shenmasu/bampiao/releases) · [官网](https://hezhuzi.com/lab/bampiao/)
 
 </div>
 
