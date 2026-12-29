@@ -48,7 +48,8 @@ from image2_bampiao.cloud import feedback as feedback_store  # noqa: E402
 from image2_bampiao.cloud import tasks as task_store  # noqa: E402
 
 MODEL = "bampiao/image"
-PAGE_VERSION = "cloud-web-2026.12.04-v23"
+VIDEO_MODEL = "bampiao/video"
+PAGE_VERSION = "cloud-web-2026.12.29-v24"
 SELFHOST_MODE = os.environ.get("BAMPIAO_SELFHOST_MODE", "").strip().lower() in {
     "1", "true", "yes", "on"
 }
@@ -78,7 +79,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent / "skills" / "cloud-bampiao"
 PAGE = PAGE_PATH.read_text(encoding="utf-8")
 # 只允许明确列出的前端资源，避免任意文件读取
 ASSET_NAMES = (
-    {"app.css", "app.js", "ladle.png", "logo-c1.png", "gzh.png"}
+    {"app.css", "app.js", "video.css", "video.js", "ladle.png", "logo-c1.png", "gzh.png"}
     | {"style-%d.jpg" % i for i in range(1, 10)}
     | {"light-%d.jpg" % i for i in range(1, 9)}
     | {"insp-%02d.jpg" % i for i in range(1, 25)}
@@ -448,6 +449,7 @@ def _me(keyrec: dict) -> dict:
         "running": running,
         "queued": queued,
         "model": MODEL,
+        "video_enabled": bool(current.get("video_enabled", True)),
         "authenticated": True,
         "user": _public_user_view(current),
         "group": {
@@ -1525,6 +1527,82 @@ class H(BaseHTTPRequestHandler):
             connection.close()
         return True
 
+    def _proxy_videos(self, method: str, body: bytes = b"") -> bool:
+        parsed = urlsplit(self.path)
+        request_path = parsed.path
+        if request_path.startswith("/bp/v1/videos"):
+            request_path = request_path[3:]
+        if not (request_path == "/v1/videos" or request_path.startswith("/v1/videos/")):
+            return False
+        if method not in ("GET", "POST", "DELETE"):
+            return False
+        signed_media = "/content" in request_path and "sig=" in (parsed.query or "")
+        keyrec = self._authenticated_key()
+        if not keyrec and not signed_media:
+            self._api_error(401, "请先登录", "login_required")
+            return True
+        target = urlsplit(GATEWAY_URL)
+        path = target.path.rstrip("/") + request_path
+        if parsed.query:
+            path += "?" + parsed.query
+        connection_cls = (
+            http.client.HTTPSConnection
+            if target.scheme == "https"
+            else http.client.HTTPConnection
+        )
+        connection = connection_cls(
+            target.hostname,
+            target.port or (443 if target.scheme == "https" else 80),
+            timeout=65,
+        )
+        headers = {}
+        if keyrec:
+            headers["Authorization"] = "Bearer " + str(keyrec.get("key") or "")
+            headers["X-Bampiao-Source"] = "web"
+        content_type = self.headers.get("Content-Type")
+        if content_type:
+            headers["Content-Type"] = content_type
+        idem = self.headers.get("Idempotency-Key")
+        if idem:
+            headers["Idempotency-Key"] = idem
+        if body:
+            headers["Content-Length"] = str(len(body))
+        range_header = self.headers.get("Range")
+        if range_header:
+            headers["Range"] = range_header
+        try:
+            connection.request(method, path, body=body or None, headers=headers)
+            response = connection.getresponse()
+            payload = response.read()
+            self.send_response(response.status)
+            self.send_header(
+                "Content-Type",
+                response.getheader("Content-Type") or "application/json",
+            )
+            self.send_header("Content-Length", str(len(payload)))
+            for name in (
+                "Accept-Ranges",
+                "Cache-Control",
+                "Content-Disposition",
+                "Content-Range",
+                "Retry-After",
+                "X-Asset-Source",
+                "openai-poll-after-ms",
+            ):
+                value = response.getheader(name)
+                if value:
+                    self.send_header(name, value)
+            self.end_headers()
+            try:
+                self.wfile.write(payload)
+            except Exception:
+                pass
+        except Exception as exc:  # noqa: BLE001
+            self._api_error(502, "视频服务暂时不可用：%s" % exc, "gateway_unavailable")
+        finally:
+            connection.close()
+        return True
+
     def do_GET(self):
         p = self.path.split("?")[0]
         if self._admin_feedback_get():
@@ -1568,6 +1646,8 @@ class H(BaseHTTPRequestHandler):
                 filename,
                 attachment=True,
             )
+        if self._proxy_videos("GET"):
+            return
         if self._proxy_tasks("GET"):
             return
         # 兼容 /bp/ 与 /，方便 nginx 反代前缀
@@ -1667,6 +1747,8 @@ class H(BaseHTTPRequestHandler):
                 "请求无效，请刷新页面重试",
                 "bad_request",
             )
+        if self._proxy_videos("POST", raw_body):
+            return
         if self._proxy_tasks("POST", raw_body):
             return
         if p not in ("/bp/me", "/me"):
@@ -1686,6 +1768,11 @@ class H(BaseHTTPRequestHandler):
                 "额度信息读取失败：%s" % exc,
                 "me_failed",
             )
+
+    def do_DELETE(self):
+        if self._proxy_videos("DELETE"):
+            return
+        self._json(404, {"ok": False, "error": "not found"})
 
 
 def main():

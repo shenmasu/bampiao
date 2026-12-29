@@ -6,7 +6,7 @@ Base URL 默认是 `http://127.0.0.1:8790/v1`。所有接口使用：
 Authorization: Bearer $BAMPIAO_KEY
 ```
 
-模型名统一为 `bampiao/image`。调用方不能指定或枚举内部账号。
+模型名为 `bampiao/image` 和 `bampiao/video`。调用方不能指定或枚举内部账号。
 
 ## 模型
 
@@ -71,6 +71,36 @@ Content-Type: application/json
 ```
 
 返回 OpenAI 风格的 `data[].b64_json`。同步接口适合短脚本；Agent 应优先使用异步任务。
+
+## 视频任务
+
+创建视频：
+
+```http
+POST /v1/videos
+Content-Type: application/json
+
+{
+  "prompt": "纸鹤穿过雨后竹林，镜头缓慢推进",
+  "size": "16:9",
+  "seconds": "5"
+}
+```
+
+`size` 支持 `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`，也接受对应像素尺寸；`seconds` 支持 4–30 秒。可带 `first_frame` / `input_reference` 做图生视频，或带 `image_ref` 复用当前租户的历史图片。
+
+成功返回 `202`，响应包含 `id`、`status`、`queue_position` 和 `urls`：
+
+```http
+GET /v1/videos/{id}
+GET /v1/videos
+POST /v1/videos/{id}/cancel
+DELETE /v1/videos/{id}
+```
+
+任务完成后，`urls.video` 是带签名的原片地址，`urls.preview` 是预览，`urls.thumbnail` 是封面。视频任务由独立 Worker 从号池执行；没有视频账号时，`GET /v1/videos/status` 会返回通道状态。
+
+视频也支持 `GET /v1/videos/status` 查看通道可用性，以及 `remix`、`extend`、`edit` 继续创作。所有任务按实例密钥隔离。
 
 ## 反馈
 

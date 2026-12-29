@@ -4,10 +4,11 @@
 
 这份部署适合个人、小团队或内部工作台：
 
-- 一个 Docker 容器运行 API、网页和管理台。
-- 一个持久化卷保存配置、加密账号、SQLite、图片和反馈。
+- `bampiao` 容器运行 API、网页和管理台。
+- `video-worker` 容器运行 Muse 视频浏览器 Worker。
+- 一个持久化卷保存配置、两套加密账号、SQLite、图片、视频和反馈。
 - 一个管理员管理账号与租户密钥。
-- 多个租户通过各自密钥使用网页和 API。
+- 多个租户通过各自密钥使用网页、图片 API 和视频 API。
 
 默认只绑定本机。不要把未加保护的 8791 管理台直接暴露到公网。
 
@@ -20,15 +21,31 @@
 | `BAMPIAO_TENANT_NAME` | 否 | 首个租户显示名 |
 | `BAMPIAO_TENANT_DAILY_LIMIT` | 否 | 每日图片数，`0` 为不限 |
 | `BAMPIAO_TENANT_CONCURRENCY` | 否 | 租户并发，`0` 为不限 |
-| `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` | 否 | 访问上游所需的代理 |
+| `BAMPIAO_VIDEO_MAX_GLOBAL` | 否 | 视频 Worker 全局并发，默认 `4` |
+| `BAMPIAO_VIDEO_MAX_RETRIEVAL_GLOBAL` | 否 | 视频取片并发，默认 `2` |
+| `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` | 否 | 图片上游所需的代理 |
 
 实例启动后，`BAMPIAO_BOOTSTRAP_KEY` 只在首次空实例中用于创建密钥。以后修改它不会重置已有密钥。
 
 ## 账号
 
+### 图片账号
+
 管理台“号池管理”支持批量导入。用户只能导入自己有权使用的账号，并自行处理验证码、二次验证和地域网络要求。
 
-半瓢会持久化账号健康、冷却、最近使用、额度和失败原因。不要把 `bampiao-data` 卷、账号备份或主密钥发给别人。
+### 视频账号
+
+视频账号保存在 Worker 的加密号库。部署者在宿主机运行：
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tools/muse_account_login.py
+```
+
+登录完成后，记录写入 `deploy/selfhost/video-inbox/`，运行中的 Worker 会在下一次扫描时导入并删除临时 JSON。视频 Worker 需要可直连 `https://muse.ai`，出口不能是中国大陆或香港。
+
+半瓢会持久化账号健康、冷却、最近使用、额度和失败原因。不要把 `bampiao-data` 卷、账号备份、收件箱 JSON 或主密钥发给别人。
 
 ## 数据与备份
 
@@ -45,10 +62,15 @@ docker run --rm -v bampiao-data:/data -v "$PWD":/backup alpine \
 - `state/gateway_keys.json`
 - `state/http_accounts.json`
 - `state/vault.key`
+- `state/video_vault.key`
+- `state/video_worker_token`
+- `state/video_worker_tokens.json`
 - `state/cloud.db`
+- `state/video_tasks.db`
 - `cloud_images/`、`cloud_refs/`、`feedback/`
+- `video/`（视频 Worker 号库、状态、归档和日志）
 
-`vault.key` 与账号数据必须一起备份。只恢复其中一部分会导致账号无法解密。
+`vault.key`、`video_vault.key` 与对应账号数据必须一起备份。只恢复其中一部分会导致账号无法解密。
 
 ## HTTPS
 
@@ -68,7 +90,7 @@ docker compose build --pull
 docker compose up -d
 ```
 
-升级前备份数据卷。`cloud.db` 会按支持的 schema 自动迁移；不要用旧镜像打开已迁移的数据卷。
+升级前备份数据卷。`cloud.db` 和 `video_tasks.db` 会自动迁移；不要用旧镜像打开已迁移的数据卷。
 
 ## 多租户密钥
 

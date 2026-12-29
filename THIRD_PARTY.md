@@ -7,6 +7,9 @@
 | [curl_cffi](https://github.com/lexiforest/curl_cffi) | 访问上游 HTTP 接口 | MIT |
 | [cryptography](https://cryptography.io/) | 加密账号池与实例数据 | Apache-2.0 / BSD-3-Clause |
 | [Pillow](https://python-pillow.org/) | 参考图处理、尺寸与格式校验 | MIT-CMU |
+| [Playwright](https://playwright.dev/) | 视频号池浏览器自动化 | Apache-2.0 |
+| [websockets](https://github.com/python-websockets/websockets) | 视频 Worker 长连接 | BSD-3-Clause |
+| [FFmpeg](https://ffmpeg.org/) | 视频预览与封面转码 | LGPL-2.1+ / GPL（取决于构建） |
 | [Docker](https://www.docker.com/) | 自托管部署 | 各自 Docker 组件许可 |
 
 ## Vane 风格目录

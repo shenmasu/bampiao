@@ -5,6 +5,7 @@
 .devdata
 .env
 deploy/selfhost/.env
+deploy/selfhost/video-inbox
 __pycache__
 *.pyc
 *.log

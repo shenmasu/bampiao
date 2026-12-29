@@ -18,15 +18,19 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install dependencies
-        run: python -m pip install -r deploy/selfhost/requirements.txt pytest
+        run: python -m pip install -r deploy/selfhost/requirements.txt -r video_worker/requirements.txt pytest
       - name: Python tests
         env:
           PYTHONUTF8: "1"
-        run: python -m pytest -q tests/test_selfhost.py tests/test_web_serve.py tests/test_cloud08_feedback.py tests/test_cloud10b_admin.py
+        run: python -m pytest -q
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: JavaScript syntax
-        run: node --check tools/bp_assets/app.js
+        run: |
+          node --check tools/bp_assets/app.js
+          node --check tools/bp_assets/video.js
       - name: Docker build
         run: docker build -f deploy/selfhost/Dockerfile -t bampiao-ci .
+      - name: Video worker Docker build
+        run: docker build -f video_worker/Dockerfile -t bampiao-video-worker-ci .

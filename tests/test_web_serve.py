@@ -82,7 +82,9 @@ def test_page_contains_ui(tmp_path, monkeypatch):
     assert "把问题留给我" in m.PAGE
     assert "反馈" in m.PAGE
     assert '<link rel="icon" type="image/png" href="__LOGO__">' in m.PAGE
-    assert m.PAGE_VERSION == "cloud-web-2026.12.04-v23"
+    assert m.PAGE_VERSION == "cloud-web-2026.12.29-v24"
+    assert '/bp/assets/video.js' in m.PAGE and '/bp/assets/video.css' in m.PAGE
+    assert "video.js" in m.ASSET_NAMES and "video.css" in m.ASSET_NAMES
     assert "bp_convs_" not in m.PAGE
     assert "hydrateTaskCard(task, card)" in app_js
     assert "loadTasks({ poll: true })" in app_js
@@ -406,6 +408,7 @@ def test_me_uses_task_usage_and_zero_as_unlimited(tmp_path, monkeypatch):
     tasks.mark_running(db, running)
     me = m._me(rec)
     assert me["used"] == 2 and me["running"] == 1 and me["queued"] == 1
+    assert me["video_enabled"] is True
     gateway.set_limit(cfg, rec["id"], daily=0, concurrency=0)
     me = m._me(rec)
     assert me["unlimited"] is True and me["concurrency_unlimited"] is True

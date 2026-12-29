@@ -5,6 +5,7 @@
    ============================================================ */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const VIDEO_UI = window.BampiaoVideo || null;
 const ACTIVE_STATUSES = new Set(['queued', 'running']);
 const PAGE_VERSION = $('meta[name="page-version"]')?.content || '__PAGE_VERSION__';
 const LEGACY_ASSET_PROMPT_PREFIXES = [
@@ -290,7 +291,7 @@ async function copyText(text, message = '已复制') {
 }
 
 /* ---------------- 登录 / 额度 ---------------- */
-function updateMe(me) {
+function updateMe(me, { notifyVideo = true } = {}) {
   STATE.me = me;
   const used = Number(me.used || 0), limit = Number(me.limit || 0);
   $('#quota-text').textContent = me.unlimited ? `${used} / 不限` : `${used} / ${limit}`;
@@ -324,6 +325,7 @@ function updateMe(me) {
     visual.innerHTML = `<div class="pool-meter"><div class="pool-meter-fill" style="transform:scaleX(${Math.max(0, Math.min(1, pct / 100))})"></div></div>`;
   }
   document.body.classList.toggle('is-busy', current > 0);
+  if (notifyVideo && VIDEO_UI) VIDEO_UI.onMe(me);
 }
 async function refreshMe(showError = false) {
   try { const me = await sessionMe(); updateMe(me); updateAuthUI(me); return me; }
@@ -364,6 +366,7 @@ function updateAuthUI(me = null) {
     } else avatar.textContent = nickname.slice(0, 1) || '竹';
   }
   document.body.classList.remove('is-booting');
+  if (VIDEO_UI) VIDEO_UI.onAuth(me);
 }
 function closeQrLogin() {
   clearTimeout(QR_TIMER); QR_TIMER = null;
@@ -941,6 +944,13 @@ function renderFilterTabs() {
     done: tasks.filter(t => t.status === 'done').length,
     failed: tasks.filter(t => ['failed', 'cancelled'].includes(t.status)).length,
   };
+  const videoCounts = VIDEO_UI && VIDEO_UI.filterCounts ? VIDEO_UI.filterCounts() : null;
+  if (videoCounts) {
+    counts.all += videoCounts.all;
+    counts.running += videoCounts.running;
+    counts.done += videoCounts.done;
+    counts.failed += videoCounts.failed;
+  }
   const defs = [['all', '全部'], ['running', '进行中'], ['done', '已完成'], ['failed', '失败']];
   $('#filter-tabs').innerHTML = defs.map(([key, label]) => `
     <button class="filter-tab ${STATE.filter === key ? 'active' : ''}" type="button" data-filter="${key}" aria-pressed="${STATE.filter === key}">
@@ -991,11 +1001,17 @@ function taskCardSignature(task) {
 function renderTasks() {
   const grid = $('#task-grid');
   if (!grid) return;
+  const videoReady = !!(VIDEO_UI && VIDEO_UI.isMounted && VIDEO_UI.isMounted());
+  const onlyVideo = !!(videoReady && VIDEO_UI.isOnlyVideo && VIDEO_UI.isOnlyVideo());
+  const videoCounts = videoReady && VIDEO_UI.filterCounts ? VIDEO_UI.filterCounts() : null;
   const sig = JSON.stringify([
-    STATE.filter, STATE.onlyGif, STATE.search, STATE.view,
+    STATE.filter, STATE.onlyGif, STATE.search, STATE.view, onlyVideo, videoCounts,
     STATE.tasks.map(t => [t.task_id, t.status, t.stage, t.queue_position, t.attempt_count, t.partial, t.completed_count, t.reason, t.finished_at]),
   ]);
-  if (sig === LAST_RENDER_SIG) return;
+  if (sig === LAST_RENDER_SIG) {
+    if (videoReady) VIDEO_UI.afterTasksRender();
+    return;
+  }
   LAST_RENDER_SIG = sig;
   grid.className = `task-grid view-${STATE.view}`;
   renderFilterTabs();
@@ -1007,6 +1023,7 @@ function renderTasks() {
   }
   grid.hidden = false;
   const rows = sortedTasks().filter(t => {
+    if (onlyVideo) return false;
     if (STATE.filter === 'running' && !ACTIVE_STATUSES.has(t.status)) return false;
     if (STATE.filter === 'done' && t.status !== 'done') return false;
     if (STATE.filter === 'failed' && !['failed', 'cancelled'].includes(t.status)) return false;
@@ -1016,7 +1033,12 @@ function renderTasks() {
   });
   if (!rows.length) {
     grid.innerHTML = '';
-    const pristine = !STATE.search && STATE.filter === 'all' && !STATE.onlyGif;
+    if (videoReady && VIDEO_UI.hasVisibleRows && VIDEO_UI.hasVisibleRows()) {
+      VIDEO_UI.afterTasksRender();
+      return;
+    }
+    const videoEmpty = videoReady && VIDEO_UI.emptyText ? VIDEO_UI.emptyText() : '';
+    const pristine = !videoEmpty && !STATE.search && STATE.filter === 'all' && !STATE.onlyGif;
     if (pristine && STATE.tasks.length === 0) {
       grid.innerHTML = `<div class="empty-gallery">
         <div class="showcase-head"><h2 class="showcase-title">灵感示例</h2></div>
@@ -1026,7 +1048,7 @@ function renderTasks() {
     } else {
       grid.innerHTML = `<div class="empty-art">
         <svg viewBox="0 0 180 120" fill="none" aria-hidden="true"><ellipse cx="90" cy="94" rx="54" ry="10" stroke="#34d399" stroke-opacity="0.4" stroke-width="1.5"/><path d="M56 64 C56 80, 92 80, 92 64 Z" fill="#10b981" fill-opacity="0.25" stroke="#34d399" stroke-width="2"/><path d="M90 64 L128 38" stroke="#e5e7eb" stroke-width="3" stroke-linecap="round"/></svg>
-        <strong>${STATE.onlyGif ? '还没有 GIF 作品' : '这里还没有符合条件的画作'}</strong>
+        <strong>${videoEmpty || (STATE.onlyGif ? '还没有 GIF 作品' : '这里还没有符合条件的画作')}</strong>
         <button class="tpl-btn" type="button" id="reset-filters">清除筛选</button>
       </div>`;
       $('#reset-filters').onclick = resetFilters;
@@ -1053,6 +1075,7 @@ function renderTasks() {
     grid.appendChild(card);
     if (needsHydration) hydrateTaskCard(task, card);
   });
+  if (videoReady) VIDEO_UI.afterTasksRender();
 }
 
 function buildTaskCard(t) {
@@ -1380,6 +1403,7 @@ async function useAsReference(task, index, { keepLightbox = false } = {}) {
 
 /* ---------------- 灯箱 ---------------- */
 function openLightbox(t, index = 0) {
+  if (VIDEO_UI) VIDEO_UI.onImageLightboxOpen();
   ACTIVE_LB = { task: t, index, isRef: false };
   resetLightboxView();
   drawLightbox();
@@ -2078,6 +2102,7 @@ function closeLightbox() {
   $('#lb-more-btn').setAttribute('aria-expanded', 'false');
   LIGHTBOX_POINTERS.clear();
   LIGHTBOX_GESTURE = null;
+  if (VIDEO_UI) VIDEO_UI.onLightboxClosed();
   syncBodyLock();
 }
 
@@ -2519,6 +2544,7 @@ function setGif(on, { silent = false, snapshot = true } = {}) {
   if (!silent) showToast(STATE.gif ? '已开启 GIF 动图' : '已切回静态图片');
 }
 function composerHasContent() {
+  if (VIDEO_UI && VIDEO_UI.isVideoMode && VIDEO_UI.isVideoMode()) return VIDEO_UI.composerHasContent();
   return Boolean(
     $('#prompt-input').value.trim()
     || STATE.refs.length
@@ -2535,6 +2561,7 @@ function updatePromptTools() {
   if (!prompt) return;
   $('#char-count').textContent = `${prompt.value.trim().length} 字`;
   $('#clear-prompt-btn').hidden = !composerHasContent();
+  if (VIDEO_UI) VIDEO_UI.onPromptInput();
 }
 function resetComposer({ silent = false } = {}) {
   $('#prompt-input').value = '';
@@ -2573,6 +2600,7 @@ async function submitPrompt(e) {
   const btn = $('#submit-btn');
   spawnRipple(btn, e);
   if (!AUTHENTICATED) { openQrLogin(); return; }
+  if (VIDEO_UI && VIDEO_UI.interceptSubmit && VIDEO_UI.interceptSubmit()) return;
   const raw = $('#prompt-input').value.trim();
   if (!raw) {
     $('#prompt-input').focus();
@@ -2964,7 +2992,11 @@ function bindUI() {
 
   const promptEl = $('#prompt-input');
   promptEl.addEventListener('input', updatePromptTools);
-  $('#clear-prompt-btn').onclick = () => { resetComposer(); promptEl.focus(); };
+  $('#clear-prompt-btn').onclick = () => {
+    if (VIDEO_UI && VIDEO_UI.isVideoMode && VIDEO_UI.isVideoMode()) VIDEO_UI.clearComposer();
+    else resetComposer();
+    promptEl.focus();
+  };
   $('#prompt-library-btn').onclick = () => openInspirationModal('insp');
   $('#random-insp-btn').onclick = randomInspiration;
   $('#save-fav-btn').onclick = saveCurrentFavorite;
@@ -3004,11 +3036,26 @@ function bindUI() {
   const wrap = $('#composer-wrap');
   ['dragenter', 'dragover'].forEach(ev => wrap.addEventListener(ev, e => { e.preventDefault(); wrap.classList.add('drag-over'); }));
   ['dragleave', 'drop'].forEach(ev => wrap.addEventListener(ev, e => { e.preventDefault(); wrap.classList.remove('drag-over'); }));
-  wrap.addEventListener('drop', async e => { await addRefFiles(e.dataTransfer && e.dataTransfer.files); });
+  wrap.addEventListener('drop', async e => {
+    const dropped = e.dataTransfer && e.dataTransfer.files;
+    if (VIDEO_UI && VIDEO_UI.isVideoMode && VIDEO_UI.isVideoMode() && VIDEO_UI.acceptFrameFiles) {
+      await VIDEO_UI.acceptFrameFiles(dropped);
+      return;
+    }
+    await addRefFiles(dropped);
+  });
   document.addEventListener('paste', async e => {
     if ($('#feedback-modal') && !$('#feedback-modal').hidden) return;
     const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
-    if (files.length) { e.preventDefault(); await addRefFiles(files); showToast(`已从剪贴板粘贴 ${files.length} 张参考图`); }
+    if (files.length) {
+      e.preventDefault();
+      if (VIDEO_UI && VIDEO_UI.isVideoMode && VIDEO_UI.isVideoMode() && VIDEO_UI.acceptFrameFiles) {
+        await VIDEO_UI.acceptFrameFiles(files);
+      } else {
+        await addRefFiles(files);
+        showToast(`已从剪贴板粘贴 ${files.length} 张参考图`);
+      }
+    }
   });
   $('#submit-btn').onclick = submitPrompt;
   promptEl.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submitPrompt(); } });
@@ -3022,6 +3069,7 @@ function bindUI() {
     STATE.onlyGif = !STATE.onlyGif;
     this.classList.toggle('active', STATE.onlyGif);
     this.setAttribute('aria-pressed', String(STATE.onlyGif));
+    if (VIDEO_UI) VIDEO_UI.onGifFilter();
     renderTasks();
   };
   $('#search-input').oninput = e => { STATE.search = e.target.value.trim().toLowerCase(); renderTasks(); };
@@ -3274,10 +3322,59 @@ function resetFilters() {
   STATE.filter = 'all'; STATE.onlyGif = false; STATE.search = '';
   $('#gif-filter-btn').classList.remove('active');
   $('#search-input').value = '';
+  if (VIDEO_UI) VIDEO_UI.resetFilters();
   renderTasks();
 }
 
+function installVideoHooks() {
+  if (!VIDEO_UI || !VIDEO_UI.bindHooks) return;
+  VIDEO_UI.bindHooks({
+    escapeHtml,
+    showToast,
+    renderImageQuota() {
+      if (STATE.me) updateMe(STATE.me, { notifyVideo: false });
+    },
+    getState() { return STATE; },
+    getSource() { return 'web'; },
+    getTasks() { return visibleTasks(); },
+    isTaskActive(task) { return ACTIVE_STATUSES.has(task && task.status); },
+    setOnlyGif(on) {
+      STATE.onlyGif = Boolean(on);
+      const button = $('#gif-filter-btn');
+      if (button) {
+        button.classList.toggle('active', STATE.onlyGif);
+        button.setAttribute('aria-pressed', String(STATE.onlyGif));
+      }
+    },
+    rerenderTasks() { renderTasks(); },
+    closeDrawers() { setDrawer(null); },
+    updatePromptTools() { updatePromptTools(); },
+    scrollTop() { window.scrollTo({ top: 0, behavior: motionBehavior() }); },
+    onVideoDisabled() {
+      if (STATE.me) STATE.me.video_enabled = false;
+      if ($('#lightbox').classList.contains('open')) closeLightbox();
+      if (VIDEO_UI) VIDEO_UI.teardown();
+      LAST_RENDER_SIG = '';
+      renderTasks();
+    },
+    closeLightbox() { closeLightbox(); },
+    getActiveImage() {
+      if (!ACTIVE_LB.task || ACTIVE_LB.isRef) return null;
+      return { task: ACTIVE_LB.task, index: ACTIVE_LB.index };
+    },
+    syncBodyLock() { syncBodyLock(); },
+    clearActiveLightbox() {
+      ACTIVE_LB = { task: null, index: 0, isRef: false };
+      LIGHTBOX_POINTERS.clear();
+      LIGHTBOX_GESTURE = null;
+    },
+    copyText(text, message) { return copyText(text, message); },
+    openFeedback(context) { openFeedback(context); },
+  });
+}
+
 /* ---------------- 启动 ---------------- */
+installVideoHooks();
 bindUI();
 renderFavorites();
 renderVisualPresets();

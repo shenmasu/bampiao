@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bampiao"
 version = "0.1.0"
-description = "半瓢 · 可自托管的云端图像工作台与 Agent API"
+description = "半瓢 · 可自托管的生图、生视频号池工作台与 Agent API"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "鹤竹子" }]
-keywords = ["image-generation", "agent", "self-hosted", "openai-compatible", "task-queue"]
+keywords = ["image-generation", "video-generation", "account-pool", "agent", "self-hosted", "openai-compatible", "task-queue"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Web Environment",

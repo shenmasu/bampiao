@@ -26,7 +26,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as config_mod, locks, why
-from .cloud import api as cloud_api_mod, feedback as feedback_store, pool_monitor, runtime_pool, tasks as task_store
+from .cloud import (
+    api as cloud_api_mod,
+    feedback as feedback_store,
+    pool_monitor,
+    runtime_pool,
+    tasks as task_store,
+    video_api as video_api_mod,
+    video_policy,
+    video_tasks,
+    video_worker_api as video_worker_mod,
+)
 from .cloud.failures import (
     CONTENT_POLICY_ERROR_CODE, CONTENT_POLICY_MESSAGE, PolicyViolationError,
     TaskDeadlineExceeded, failure_fields, preferred_failure,
@@ -47,6 +57,7 @@ from .reference_images import (
 )
 
 MODEL = "bampiao/image"
+VIDEO_MODEL = "bampiao/video"
 # GIF 动图走 gpt-image-2.6 系列（与 httpgen.integration.GIF_MODEL 同一模型）；PNG 仍用 gpt-image-2。
 GIF_MODEL = "gpt-image-2.6"
 GATEWAY_SKILL_URL = "https://hezhuzi.com/bp/skill/bampiao-skill.zip"
@@ -1889,6 +1900,8 @@ class _Handler(BaseHTTPRequestHandler):
     server_version = "BampiaoGateway"
     cfg = None
     cloud_api = None
+    video_api = None
+    video_worker_api = None
 
     def log_message(self, *a):  # 安静
         pass
@@ -1906,28 +1919,73 @@ class _Handler(BaseHTTPRequestHandler):
         except Exception:
             pass
 
-    def _send_api(self, response):
+    def _send_api(self, response, *, head_only: bool = False):
         self.send_response(response.status)
         self.send_header("Content-Type", response.content_type)
-        self.send_header("Content-Length", str(len(response.body)))
+        if not any(name.lower() == "content-length" for name, _value in response.headers):
+            self.send_header("Content-Length", str(len(response.body)))
         for name, value in response.headers:
             self.send_header(name, value)
         self.end_headers()
+        if head_only:
+            return
         try:
             self.wfile.write(response.body)
         except Exception:
             pass
 
-    def _read_body(self) -> bytes:
+    def _read_body(self, max_bytes: int | None = None) -> bytes:
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except (TypeError, ValueError) as exc:
             raise ValueError("bad content-length") from exc
         if length < 0:
             raise ValueError("bad content-length")
-        if length > MAX_BODY_BYTES:
+        if length > (MAX_BODY_BYTES if max_bytes is None else int(max_bytes)):
             raise OverflowError("body_too_large")
         return self.rfile.read(length)
+
+    def _video_request(self, method: str) -> bool:
+        path = self.path.split("?")[0]
+        if path.startswith("/v1/_worker/video/"):
+            api = self.video_worker_api
+        elif path == "/v1/videos" or path.startswith("/v1/videos/"):
+            api = self.video_api
+        else:
+            return False
+        if api is None:
+            return False
+        self.connection.settimeout(60)
+        try:
+            if method == "PUT" and api is self.video_worker_api:
+                response = api.dispatch(
+                    method,
+                    self.path,
+                    self.headers,
+                    stream=self.rfile,
+                    content_length=int(self.headers.get("Content-Length") or 0),
+                )
+            else:
+                body = (
+                    self._read_body(max_bytes=video_policy.MAX_REQUEST_BYTES)
+                    if method == "POST"
+                    else b""
+                )
+                response = api.dispatch(method, self.path, self.headers, body)
+        except OverflowError:
+            response = video_policy.public_error(413, "body_too_large")
+        except TimeoutError:
+            response = video_policy.public_error(408, "bad_request", "上传超时")
+        except ValueError:
+            response = video_policy.public_error(400, "bad_request")
+        except Exception as exc:  # noqa: BLE001
+            print(
+                "gateway video: %s %s %s" % (method, path, type(exc).__name__),
+                flush=True,
+            )
+            response = video_policy.public_error(500, "internal_error", "服务暂时出错，请稍后重试")
+        self._send_api(response, head_only=method == "HEAD")
+        return True
 
     def _auth(self):
         h = self.headers.get("Authorization", "") or ""
@@ -1999,6 +2057,8 @@ class _Handler(BaseHTTPRequestHandler):
         })
 
     def do_GET(self):
+        if self._video_request("GET"):
+            return
         if self.cloud_api is not None:
             response = self.cloud_api.dispatch(
                 "GET",
@@ -2021,12 +2081,17 @@ class _Handler(BaseHTTPRequestHandler):
             })
         if p == "/v1/models":
             return self._send(200, {"object": "list",
-                                    "data": [{"id": MODEL, "object": "model", "owned_by": "bampiao"}]})
+                                    "data": [
+                                        {"id": MODEL, "object": "model", "owned_by": "bampiao"},
+                                        {"id": VIDEO_MODEL, "object": "model", "owned_by": "bampiao"},
+                                    ]})
         if p in ("/", "/health"):
             return self._send(200, {"ok": True, "model": MODEL})
         return self._send(404, {"error": {"message": "not found"}})
 
     def do_POST(self):
+        if self._video_request("POST"):
+            return
         p = self.path.split("?")[0]
         if p == "/v1/feedback":
             return self._feedback_post()
@@ -2378,6 +2443,44 @@ class _Handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
 
+    def do_HEAD(self):
+        if self._video_request("HEAD"):
+            return
+        self.do_GET()
+
+    def do_DELETE(self):
+        if self._video_request("DELETE"):
+            return
+        self._send(404, {"error": {"message": "not found"}})
+
+    def do_PUT(self):
+        if self._video_request("PUT"):
+            return
+        self._send(404, {"error": {"message": "not found"}})
+
+
+def _video_image_ref(cfg, keyrec: dict, task_id: str, idx: int) -> dict | None:
+    from .cloud.generated_images import read_generated_image
+    from .cloud import tasks as image_tasks
+
+    task = image_tasks.get_task(image_tasks.database_path(cfg), task_id)
+    if task is None or str(task.get("key_id") or "") != str(keyrec.get("id") or ""):
+        return None
+    images = image_tasks.get_task_images(image_tasks.database_path(cfg), task_id)
+    image = next((row for row in images if int(row.get("idx", -1)) == int(idx)), None)
+    if image is None:
+        return None
+    expired = image_tasks.image_is_expired(
+        image.get("is_cleaned"), image.get("expires_at"), now=time.time()
+    )
+    if expired:
+        return {"expired": True}
+    result = read_generated_image(cfg.data_dir, str(image.get("path") or ""))
+    if result is None:
+        return None
+    data, ext = result
+    return {"data": data, "mime": "image/" + ("jpeg" if ext in ("jpg", "jpeg") else ext)}
+
 
 def serve(cfg, host: str = "0.0.0.0", port: int = 8788, block: bool = True):
     _Handler.cfg = cfg
@@ -2396,10 +2499,22 @@ def serve(cfg, host: str = "0.0.0.0", port: int = 8788, block: bool = True):
         render=render_once,
         daily_limit=lambda keyrec: _current_daily_limit(cfg, keyrec),
     )
+    _Handler.video_api = video_api_mod.VideoAPI(
+        cfg,
+        authenticate=lambda token: authenticate_key(cfg, token),
+        get_image_task=_video_image_ref,
+        direct_media=os.environ.get("BAMPIAO_VIDEO_ACCEL", "") != "1",
+    )
+    _Handler.video_worker_api = video_worker_mod.VideoWorkerAPI(cfg)
     pool_monitor.start_pool_monitor(cfg)
     httpd = ThreadingHTTPServer((host, int(port)), _Handler)
     httpd.cloud_api = _Handler.cloud_api
-    print("共享网关已启动：http://%s:%d/v1   模型=%s" % (host, int(port), MODEL), flush=True)
+    httpd.video_ticker = video_tasks.start_ticker(cfg)
+    print(
+        "共享网关已启动：http://%s:%d/v1   模型=%s + %s"
+        % (host, int(port), MODEL, VIDEO_MODEL),
+        flush=True,
+    )
     if block:
         httpd.serve_forever()
     else:

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "version": "2026-12-26.1",
+  "patterns": {
+    "quota": "(?i)视频生成额度已达上限|(?:最近|近)\\s*7\\s*天.{0,12}(?:视频)?(?:生成)?(?:额度|数量|次数)?.{0,10}(?:已?达|达到|仍在|触发|超出|用完|上限|限制)|每周视频生成(?:数量|额度|次数)?(?:已达上限|上限)|每小时.{0,12}(?:上限|限制)|hourly.{0,20}(?:limit|cap)|(?:weekly|7[- ]day).{0,24}(?:video\\s*)?(?:generation\\s*)?(?:limit|cap)",
+    "actual_quota": "(?i)(?:最近|近\\s*7\\s*天|每周|每小时).{0,24}(?:视频)?(?:生成)?(?:额度|数量|次数)?(?:已?达|达到|仍在|触发|超出|用完)?(?:上限|限制)|(?:weekly|hourly|7[- ]day).{0,24}(?:video\\s+generation|generation)\\s*(?:limit|cap)|(?:video\\s+generation|generation).{0,20}(?:hourly|weekly).{0,20}(?:limit|cap)",
+    "hourly_quota": "(?i)每小时.{0,12}(?:上限|限制)|hourly.{0,20}(?:limit|cap)",
+    "policy": "(?i)违规|违反.{0,8}(政策|规定|规则)|内容政策|安全政策|(?:不允许|not allowed).{0,12}(?:违规|政策|规定|规则|安全|敏感|content policy|policy|unsafe|sensitive)",
+    "region": "(?i)不支持.{0,8}(国家|地区)|not available in your (country|region)|region.{0,8}(not supported|unavailable)",
+    "busy": "(?i)上游繁忙|服务.{0,4}繁忙|服务器繁忙|系统繁忙|overloaded|upstream busy|service busy|try again later",
+    "question": "(?i)内置通道|通道说明|要不要.{0,12}通道|是否.{0,12}(内置)?通道|请确认.{0,12}通道|which channel|use the built-in channel",
+    "unknown": "没生成出来",
+    "challenge_text": "(?i)人机验证|二次验证|验证码|安全验证|验证你的身份|captcha|verify you are human|two-factor|2fa"
+  },
+  "ssr_fields": {
+    "gateway_url": ["gatewayUrl"],
+    "vm_name": ["vmName"],
+    "auth_token": ["authToken"],
+    "notary_token": ["notaryToken"],
+    "viewer_locale": ["viewerLocale"]
+  },
+  "constants": {
+    "week_seconds": 120,
+    "hourly_quota_s": 3600,
+    "vm_unavailable_s": 900,
+    "egress_bad_node_s": 600,
+    "keepalive_ahead_s": 86400,
+    "keepalive_idle_s": 21600,
+    "drift_window_s": 600,
+    "drift_quiet_s": 600,
+    "drift_min_accounts": 3,
+    "drift_min_nodes": 2,
+    "relogin_max_attempts_24h": 2,
+    "allowed_countries": ["*"]
+  }
+}

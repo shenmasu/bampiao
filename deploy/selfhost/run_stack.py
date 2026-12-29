@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import hashlib
+import secrets
 import signal
 import subprocess
 import sys
@@ -17,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from image2_bampiao import config as cfg_mod, gateway  # noqa: E402
-from image2_bampiao.cloud import tasks  # noqa: E402
+from image2_bampiao.cloud import tasks, video_worker_api  # noqa: E402
 
 
 DATA = Path(os.environ.get("BAMPIAO_CLOUD_DATA") or "/data").resolve()
@@ -82,9 +84,43 @@ def _bootstrap_key(cfg) -> None:
     gateway.add_key(cfg, name, daily=daily, concurrency=concurrency, key=token)
 
 
+def _init_video(cfg) -> None:
+    state = DATA / "state"
+    state.mkdir(parents=True, exist_ok=True)
+    video_root = DATA / "video"
+    for name in ("vault", "inbox", "state", "archive", "logs"):
+        (video_root / name).mkdir(parents=True, exist_ok=True)
+    token_path = state / "video_worker_token"
+    if token_path.is_file():
+        token = token_path.read_text(encoding="utf-8").strip()
+    else:
+        token = ""
+    if not token:
+        token = "bpv_" + secrets.token_urlsafe(32)
+        token_path.write_text(token, encoding="utf-8")
+    try:
+        os.chmod(token_path, 0o600)
+    except OSError:
+        pass
+    if token:
+        video_worker_api.add_token(
+            cfg,
+            hashlib.sha256(token.encode("utf-8")).hexdigest(),
+            label="selfhost-worker",
+        )
+    vault_key = state / "video_vault.key"
+    if not vault_key.exists():
+        vault_key.write_bytes(Fernet.generate_key())
+        try:
+            os.chmod(vault_key, 0o600)
+        except OSError:
+            pass
+
+
 def main() -> int:
     cfg = _init_data()
     _bootstrap_key(cfg)
+    _init_video(cfg)
     env = dict(os.environ)
     env.update({
         "BAMPIAO_CLOUD_DATA": str(DATA),

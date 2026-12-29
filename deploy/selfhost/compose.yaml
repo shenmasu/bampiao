@@ -29,5 +29,34 @@ services:
       retries: 3
       start_period: 20s
 
+  video-worker:
+    build:
+      context: ../..
+      dockerfile: video_worker/Dockerfile
+    image: bampiao-video-worker:local
+    restart: unless-stopped
+    depends_on:
+      bampiao:
+        condition: service_healthy
+    shm_size: "2gb"
+    mem_limit: "6gb"
+    environment:
+      HOME: /tmp
+      BAMPIAO_VIDEO_BASE: /data/video
+      BAMPIAO_CLOUD_BASE_URL: http://bampiao:8790
+      BAMPIAO_WORKER_ID: video-1
+      BAMPIAO_WORKER_TOKEN_FILE: /data/state/video_worker_token
+      BAMPIAO_VAULT_KEY_FILE: /data/state/video_vault.key
+      BAMPIAO_PROXY_ENABLED: "${BAMPIAO_VIDEO_PROXY_ENABLED:-0}"
+      BAMPIAO_EGRESS_COUNTRY: "${BAMPIAO_VIDEO_EGRESS_COUNTRY:-}"
+      BAMPIAO_MAX_GLOBAL: "${BAMPIAO_VIDEO_MAX_GLOBAL:-4}"
+      BAMPIAO_MAX_RETRIEVAL_GLOBAL: "${BAMPIAO_VIDEO_MAX_RETRIEVAL_GLOBAL:-2}"
+      BAMPIAO_MAX_PER_ACCOUNT: "${BAMPIAO_VIDEO_MAX_PER_ACCOUNT:-1}"
+      BAMPIAO_CLAIM_BATCH_SIZE: "${BAMPIAO_VIDEO_CLAIM_BATCH_SIZE:-2}"
+    volumes:
+      - bampiao-data:/data
+      - ./video-inbox:/data/video/inbox
+    command: ["python", "-m", "video_worker"]
+
 volumes:
   bampiao-data:
